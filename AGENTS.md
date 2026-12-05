@@ -39,13 +39,13 @@ Docker; it starts its own Postgres and does not use port 5432.
   learning.
 - Money is integer minor units with a currency. Never a float.
 - The clients (web, and the Expo app from T-mobile-app) live in `Ri-dha/MizanApp`, checked out as
-  `../MizanApp` (ADR split-1). Domain maths, the vault and the shared test vectors are there; the
+  `../../FrontEnd/MizanApp` (ADR split-1). Domain maths, the vault and the shared test vectors are there; the
   server no longer calculates (ADR e2e-1). An API change lands here first and stays backward
   compatible until the clients follow; the clients regenerate their types from the OpenAPI document.
 - The server must never receive a plain amount, name or note (ADR e2e-1, e2e-2). A new synced
   table is a `SyncTable` bean listing its field names. Its rows live in `vault_record`, so it
   needs no Flyway table. Every field
-  except `visibility` and `deletedAt` is sealed on the device (MizanApp `web/src/vault/records.ts`).
+  except `visibility` and `deletedAt` is sealed on the device (MizanApp `packages/core/src/vault/records.ts`).
   Never add a server feature that reads record values; do it on the device.
 - Never edit an applied migration; add the next `V0NN__`.
 - Config never hardcoded: `application.yml` under `mizan.*` with `${MIZAN_X:default}`.
@@ -59,7 +59,9 @@ Docker; it starts its own Postgres and does not use port 5432.
 
 ## Local environment facts
 
-- This repository is `myWallet/MizanApi`, next to `myWallet/MizanApp` (split from `myWallet/Mizan`
-  on 2026-11-18, ADR split-1). Compose project name is pinned to
+- This repository is `Documents/Wallet/BackEnd/mizan`; the clients are in
+  `Documents/Wallet/FrontEnd/MizanApp` (split from one `Mizan` repository on 2026-11-18, ADR split-1;
+  moved from `myWallet/` on 2026-12-01). The two are not side by side, so the `prod` profile needs
+  `MIZAN_APP_DIR=../../FrontEnd/MizanApp`. Compose project name is pinned to
   `mizan`, so volumes are `mizan_pgdata`, `mizan_seaweeddata`, `mizan_esdata`.
 - Dev test accounts live only in the local database; their credentials are not recorded here.

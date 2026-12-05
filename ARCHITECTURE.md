@@ -28,11 +28,11 @@ docs/manual/  one Markdown source → in-app /help and static /docs
 ## End-to-end encryption (ADR e2e-1, e2e-2)
 
 - The server never sees a password, an amount, a name or a note. The device derives an auth key
-  and a wrapping key from the password (PBKDF2 600k, HKDF; `web/src/vault/crypto.ts`). Only the
+  and a wrapping key from the password (PBKDF2 600k, HKDF; `packages/core/src/vault/crypto.ts`). Only the
   auth key is sent, and the server hashes it with Argon2id.
 - Each user has a user key (wrapped by the password key and by a one-time recovery code) and an
   ECDH P-256 pair. Each household has a household key and a report key, versioned and granted by
-  wrapping them to members' public keys (`/api/v1/keys`, `web/src/vault/keyring.ts`). Members hold
+  wrapping them to members' public keys (`/api/v1/keys`, `packages/core/src/vault/keyring.ts`). Members hold
   both, viewers the household key, advisors only the report key, dependents neither.
 - When someone's access to a shared key ends (removal, leaving, a role that may not hold it,
   lapsed advisor access, account deletion), the next sync of a remaining key holder's device
@@ -42,10 +42,10 @@ docs/manual/  one Markdown source → in-app /help and static /docs
   any other version (`KEY_ROTATED`). Old records keep their version; newcomers get every version.
 - Every synced field except `visibility` and `deletedAt` is sealed on the device as
   `e1.<h|u|r>.<version>.<base64url>` (AES-GCM, padded to 32 bytes, AAD = table, record id, field;
-  `web/src/vault/records.ts`). The server stores records in `vault_record` and rejects plain
+  `packages/core/src/vault/records.ts`). The server stores records in `vault_record` and rejects plain
   values (`VaultFields`).
-- What the server used to compute now happens on members' devices (`web/src/sync/duties.ts`,
-  `web/src/db/householdFigure.ts`): month close and snapshots, the household figure (each member
+- What the server used to compute now happens on members' devices (`packages/core/src/sync/duties.ts`,
+  `packages/core/src/db/householdFigure.ts`): month close and snapshots, the household figure (each member
   publishes a sealed `member_contribution` of their private holdings), the advisor's
   `annual_report` (report key), the default plan, and the reminder schedule. For reminders the
   server is told only a kind and a time, and sends generic text.
@@ -62,7 +62,7 @@ docs/manual/  one Markdown source → in-app /help and static /docs
 
 - Every record has a client-generated UUID and lives first in the device's IndexedDB.
 - A write stamps each changed field with a hybrid logical clock (`<ms>:<counter>:<node>`) and adds
-  an outbox op (`web/src/db/write.ts`). The engine (`web/src/sync/engine.ts`) pushes the outbox,
+  an outbox op (`packages/core/src/db/write.ts`). The engine (`packages/core/src/sync/engine.ts`) pushes the outbox,
   pulls the server's change log after a cursor, and merges per field: the newer stamp wins, the
   loser is recorded as a conflict and shown on the Sync screen. A field arriving with the clock
   already stored is a retry and changes nothing (ADR sync-2); a nightly job keeps only the newest
@@ -74,7 +74,7 @@ docs/manual/  one Markdown source → in-app /help and static /docs
   is applied; the device drops it from the outbox and lists it on the Sync screen (ADR sync-3).
   Records waiting for a key the device has not been granted yet are held in `sealedInbox` until it is.
 - Money is BIGINT minor units plus a currency. Exchange rates are micros **per minor unit** of the
-  source currency (ADR rates-1); `rateToMicros`/`microsToRate` in `web/src/db/income.ts` are the
+  source currency (ADR rates-1); `rateToMicros`/`microsToRate` in `packages/core/src/db/income.ts` are the
   only conversion between what people type and what is stored.
 
 ## Tenancy and privacy (ADR tenancy-1, households-1)
@@ -112,8 +112,8 @@ docs/manual/  one Markdown source → in-app /help and static /docs
 
 ## Domain maths
 
-Pure code with no framework in `web/src/domain`; the server no longer calculates (ADR e2e-1). Each
-module has a vector file in `shared/test-vectors/` that every client (web now, Flutter later) must
+Pure code with no framework in `packages/core/src/domain`; the server no longer calculates (ADR e2e-1). Each
+module has a vector file in `shared/test-vectors/` that every client (the web and the Expo phone app) must
 pass: money split (largest remainder), month window, planned
 income, month figures (fixed buckets, carry-over, transfers), debt payoff, debt strategy,
 goal projection, metal valuation (BigInt, four half-up rounding points, buy-back spread),
